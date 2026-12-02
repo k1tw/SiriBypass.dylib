@@ -21,6 +21,12 @@ static id hook_alloc(id self, SEL _cmd) {
     return nil;
 }
 
+static void hook_cacheBackupCode(id self, SEL _cmd, id code, void (^completion)(void)) {
+    if (completion) {
+        completion();
+    }
+}
+
 __attribute__((constructor))
 static void init_SiriBypass(void) {
     dlopen("/System/Library/Frameworks/Intents.framework/Intents", RTLD_NOW);
@@ -35,5 +41,11 @@ static void init_SiriBypass(void) {
     if (inVocabMeta) {
         class_replaceMethod(inVocabMeta, @selector(sharedVocabulary), (IMP)hook_sharedVocabulary, "@@:");
         class_replaceMethod(inVocabMeta, @selector(alloc), (IMP)hook_alloc, "@@:");
+    }
+
+    // Bypass Musi's MBackupCodeCacheController crash
+    Class backupCacheCls = objc_getClass("MBackupCodeCacheController");
+    if (backupCacheCls) {
+        class_replaceMethod(backupCacheCls, @selector(cacheBackupCode:completionBlock:), (IMP)hook_cacheBackupCode, "v@:@@?");
     }
 }
