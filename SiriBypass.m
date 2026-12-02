@@ -1,32 +1,33 @@
 #import <Foundation/Foundation.h>
+#import <Intents/Intents.h>
 #import <objc/runtime.h>
 
-@interface FakeIntents : NSObject
-+ (id)sharedPreferences;
-+ (id)sharedVocabulary;
-@end
+@implementation NSObject (SiriBypass)
 
-@implementation FakeIntents
-+ (id)sharedPreferences {
-    return nil; // bypass entitlement check
-}
-+ (id)sharedVocabulary {
-    return nil; // bypass entitlement check
-}
-@end
++ (void)load {
+    Class inPrefs = objc_getClass(“INPreferences”);
+    if (inPrefs) {
+        Method origStatus = class_getClassMethod(inPrefs, @selector(siriAuthorizationStatus));
+        Method swizStatus = class_getClassMethod(self, @selector(sb_siriAuthorizationStatus));
+        if (origStatus && swizStatus) {
+            method_exchangeImplementations(origStatus, swizStatus);
+        }
 
-// Helper to swap methods
-void swizzleClassMethod(Class origClass, SEL origSel, Class fakeClass, SEL fakeSel) {
-    Method origMethod = class_getClassMethod(origClass, origSel);
-    Method fakeMethod = class_getClassMethod(fakeClass, fakeSel);
-    if (origMethod && fakeMethod) {
-        method_exchangeImplementations(origMethod, fakeMethod);
-        NSLog(@"[Hook] Swizzled %@ on %@", NSStringFromSelector(origSel), origClass);
+        Method origReq = class_getClassMethod(inPrefs, @selector(requestSiriAuthorization:));
+        Method swizReq = class_getClassMethod(self, @selector(sb_requestSiriAuthorization:));
+        if (origReq && swizReq) {
+            method_exchangeImplementations(origReq, swizReq);
+        }
+    }
+}
++ (INSiriAuthorizationStatus)sb_siriAuthorizationStatus {
+    return INSiriAuthorizationStatusAuthorized;
+}
+
++ (void)sb_requestSiriAuthorization:(void (^)(INSiriAuthorizationStatus))handler {
+    if (handler) {
+        handler(INSiriAuthorizationStatusAuthorized);
     }
 }
 
-static void __attribute__((constructor)) initialize(void) {
-    NSLog(@"[Hook] Initializing Siri bypass tweak...");
-    swizzleClassMethod(@("Intents"), @selector(sharedPreferences), @("FakeIntents"), @selector(sharedPreferences));
-    swizzleClassMethod(@("Intents"), @selector(sharedVocabulary), @("FakeIntents"), @selector(sharedVocabulary));
-}
+@end
