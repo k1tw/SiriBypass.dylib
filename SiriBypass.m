@@ -1,6 +1,26 @@
+#import <Foundation/Foundation.h>
+#import <Intents/Intents.h>
+#import <objc/runtime.h>
 
-// 2. Bypass INVocabulary crash (blocks sharedVocabulary from initializing)
-    Class inVocab = objc_getClass(“INVocabulary”);
+@implementation NSObject (SiriBypass)
+
++ (void)load {
+    Class inPrefs = objc_getClass("INPreferences");
+    if (inPrefs) {
+        Method origStatus = class_getClassMethod(inPrefs, @selector(siriAuthorizationStatus));
+        Method swizStatus = class_getClassMethod(self, @selector(sb_siriAuthorizationStatus));
+        if (origStatus && swizStatus) {
+            method_exchangeImplementations(origStatus, swizStatus);
+        }
+
+        Method origReq = class_getClassMethod(inPrefs, @selector(requestSiriAuthorization:));
+        Method swizReq = class_getClassMethod(self, @selector(sb_requestSiriAuthorization:));
+        if (origReq && swizReq) {
+            method_exchangeImplementations(origReq, swizReq);
+        }
+    }
+
+    Class inVocab = objc_getClass("INVocabulary");
     if (inVocab) {
         Method origVocab = class_getClassMethod(inVocab, @selector(sharedVocabulary));
         Method swizVocab = class_getClassMethod(self, @selector(sb_sharedVocabulary));
