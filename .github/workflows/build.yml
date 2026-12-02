@@ -14,8 +14,7 @@ jobs:
 
       - name: Compile SiriBypass.dylib
         run: |
-          SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
-          clang -arch arm64 -dynamiclib -fobjc-arc -isysroot “$SDK_PATH” -framework Foundation -framework Intents SiriBypass.m -o SiriBypass.dylib
+         clang -arch arm64 -dynamiclib -fobjc-arc -isysroot $(xcrun --sdk iphoneos --show-sdk-path) -framework Foundation -framework Intents SiriBypass.m -o SiriBypass.dylib
 
 
       - name: Upload Dylib Artifact
