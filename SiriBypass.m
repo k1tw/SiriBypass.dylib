@@ -1,47 +1,39 @@
 #import <Foundation/Foundation.h>
 #import <Intents/Intents.h>
 #import <objc/runtime.h>
+#import <dlfcn.h>
 
-@implementation NSObject (SiriBypass)
-
-+ (void)load {
-    Class inPrefs = objc_getClass("INPreferences");
-    if (inPrefs) {
-        Method origStatus = class_getClassMethod(inPrefs, @selector(siriAuthorizationStatus));
-        Method swizStatus = class_getClassMethod(self, @selector(sb_siriAuthorizationStatus));
-        if (origStatus && swizStatus) {
-            method_exchangeImplementations(origStatus, swizStatus);
-        }
-
-        Method origReq = class_getClassMethod(inPrefs, @selector(requestSiriAuthorization:));
-        Method swizReq = class_getClassMethod(self, @selector(sb_requestSiriAuthorization:));
-        if (origReq && swizReq) {
-            method_exchangeImplementations(origReq, swizReq);
-        }
-    }
-
-    Class inVocab = objc_getClass("INVocabulary");
-    if (inVocab) {
-        Method origVocab = class_getClassMethod(inVocab, @selector(sharedVocabulary));
-        Method swizVocab = class_getClassMethod(self, @selector(sb_sharedVocabulary));
-        if (origVocab && swizVocab) {
-            method_exchangeImplementations(origVocab, swizVocab);
-        }
-    }
-}
-
-+ (INSiriAuthorizationStatus)sb_siriAuthorizationStatus {
+static INSiriAuthorizationStatus hook_siriAuthorizationStatus(id self, SEL _cmd) {
     return INSiriAuthorizationStatusAuthorized;
 }
 
-+ (void)sb_requestSiriAuthorization:(void (^)(INSiriAuthorizationStatus))handler {
+static void hook_requestSiriAuthorization(id self, SEL _cmd, void (^handler)(INSiriAuthorizationStatus)) {
     if (handler) {
         handler(INSiriAuthorizationStatusAuthorized);
     }
 }
 
-+ (id)sb_sharedVocabulary {
+static id hook_sharedVocabulary(id self, SEL _cmd) {
     return nil;
 }
 
-@end
+static id hook_alloc(id self, SEL _cmd) {
+    return nil;
+}
+
+__attribute__((constructor))
+static void init_SiriBypass(void) {
+    dlopen("/System/Library/Frameworks/Intents.framework/Intents", RTLD_NOW);
+
+    Class inPrefsMeta = objc_getMetaClass("INPreferences");
+    if (inPrefsMeta) {
+        class_replaceMethod(inPrefsMeta, @selector(siriAuthorizationStatus), (IMP)hook_siriAuthorizationStatus, "q@:");
+        class_replaceMethod(inPrefsMeta, @selector(requestSiriAuthorization:), (IMP)hook_requestSiriAuthorization, "v@:@?");
+    }
+
+    Class inVocabMeta = objc_getMetaClass("INVocabulary");
+    if (inVocabMeta) {
+        class_replaceMethod(inVocabMeta, @selector(sharedVocabulary), (IMP)hook_sharedVocabulary, "@@:");
+        class_replaceMethod(inVocabMeta, @selector(alloc), (IMP)hook_alloc, "@@:");
+    }
+}
