@@ -1,4 +1,4 @@
-name: Build SiriBypass Dylib
+name: Compile SiriBypass.dylib
 
 on:
   workflow_dispatch:
@@ -15,7 +15,8 @@ jobs:
       - name: Compile SiriBypass.dylib
         run: |
           SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
-          clang -dynamiclib -isysroot “$SDK_PATH” -framework Foundation -arch arm64 -miphoneos-version-min=14.0 SiriBypass.m -o SiriBypass.dylib
+          clang -arch arm64 -dynamiclib -fobjc-arc -isysroot “$SDK_PATH” -framework Foundation -framework Intents SiriBypass.m -o SiriBypass.dylib
+
 
       - name: Upload Dylib Artifact
         uses: actions/upload-artifact@v4
