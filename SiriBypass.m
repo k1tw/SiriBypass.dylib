@@ -5,7 +5,7 @@
 @implementation NSObject (SiriBypass)
 
 + (void)load {
-    Class inPrefs = objc_getClass(“INPreferences”);
+    Class inPrefs = objc_getClass("INPreferences");
     if (inPrefs) {
         Method origStatus = class_getClassMethod(inPrefs, @selector(siriAuthorizationStatus));
         Method swizStatus = class_getClassMethod(self, @selector(sb_siriAuthorizationStatus));
