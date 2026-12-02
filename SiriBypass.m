@@ -21,9 +21,9 @@ static id hook_alloc(id self, SEL _cmd) {
     return nil;
 }
 
-static void hook_cacheBackupCode(id self, SEL _cmd, id code, void (^completion)(void)) {
+static void hook_cacheBackupCode(id self, SEL _cmd, id code, void (^completion)(id)) {
     if (completion) {
-        completion();
+        completion(nil);
     }
 }
 
@@ -43,7 +43,6 @@ static void init_SiriBypass(void) {
         class_replaceMethod(inVocabMeta, @selector(alloc), (IMP)hook_alloc, "@@:");
     }
 
-    // Bypass Musi's MBackupCodeCacheController crash
     Class backupCacheCls = objc_getClass("MBackupCodeCacheController");
     if (backupCacheCls) {
         class_replaceMethod(backupCacheCls, @selector(cacheBackupCode:completionBlock:), (IMP)hook_cacheBackupCode, "v@:@@?");
